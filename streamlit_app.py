@@ -275,6 +275,26 @@ def _inject_css() -> None:
             align-items: center;
             margin: 4px 0 14px;
         }
+        .aca-mark, .aca-progress, .aca-node, .aca-node i, .aca-join,
+        .aca-badge, .aca-chip, .aca-kicker {
+            pointer-events: none;
+        }
+        .stApp::before, .stApp::after,
+        [data-testid="stAppViewContainer"]::before,
+        [data-testid="stAppViewContainer"]::after,
+        [data-testid="stDecoration"] {
+            pointer-events: none !important;
+            z-index: 0 !important;
+        }
+        .main .block-container {
+            position: relative;
+            z-index: 1;
+        }
+        .stButton > button, .st-key-view-switch button, [data-testid="stFormSubmitButton"] button {
+            position: relative;
+            z-index: 2;
+            pointer-events: auto;
+        }
         .aca-mark {
             width: 78px;
             height: 52px;
@@ -442,11 +462,31 @@ def _inject_css() -> None:
                 min-width: 46% !important;
                 max-width: 50% !important;
             }
-            button { min-height: 44px; }
             .aca-card { min-height: 0; }
             .aca-brand h1 { font-size: 1.85rem; }
             .aca-badge { font-size: 1.25rem; padding: 10px 14px; }
             .aca-join { width: 12px; }
+        }
+        @media (max-width: 640px) {
+            .stButton > button,
+            .st-key-view-switch button,
+            button[kind] {
+                min-height: 44px;
+            }
+            [data-testid="stSidebar"][aria-expanded="false"] {
+                pointer-events: none !important;
+                visibility: hidden;
+            }
+            [data-testid="stHeader"] {
+                z-index: 1000002;
+                pointer-events: auto;
+            }
+            [data-testid="stSidebarCollapsedControl"],
+            [data-testid="collapsedControl"] {
+                pointer-events: auto !important;
+                visibility: visible !important;
+                z-index: 1000003;
+            }
         }
         @media (prefers-reduced-motion: reduce) {
             *, *::before, *::after {
@@ -461,19 +501,24 @@ def _inject_css() -> None:
 
 
 def _brand() -> None:
-    st.markdown(
-        f"""
-        <div class="aca-brand">
-          <div class="aca-mark">{LOGO_SVG}</div>
-          <div>
-            <p class="aca-kicker">Collections agent</p>
-            <h1>Cleartide</h1>
-            <p>Live agent console · policy decides · every step is audited</p>
-          </div>
-        </div>
-        """,
-        unsafe_allow_html=True,
-    )
+    mark, action = st.columns([5, 1], vertical_alignment="center")
+    with mark:
+        st.markdown(
+            f"""
+            <div class="aca-brand">
+              <div class="aca-mark">{LOGO_SVG}</div>
+              <div>
+                <p class="aca-kicker">Collections agent</p>
+                <h1>Cleartide</h1>
+                <p>Live agent console · policy decides · every step is audited</p>
+              </div>
+            </div>
+            """,
+            unsafe_allow_html=True,
+        )
+    with action:
+        if st.button("Reset demo", key="reset-demo-page"):
+            _reset_demo()
 
 
 def _plotly_layout(fig, height=280):
@@ -565,6 +610,37 @@ def _stage_open(name: str, default: bool) -> bool:
     if not chosen:
         return default
     return chosen == name
+
+
+def _outcome_line(view: dict) -> str:
+    explanation = (
+        view.get("policy_explanation")
+        or view.get("final_reason")
+        or view.get("rationale")
+        or ""
+    )
+    explanation = " ".join(str(explanation).split())
+    parts = [
+        part
+        for part in (
+            view.get("intent") or "",
+            ", ".join(view.get("violated_constraints") or []),
+            explanation,
+        )
+        if part
+    ]
+    line = " · ".join(parts)
+    if len(line) > 220:
+        return line[:217].rstrip() + "…"
+    return line
+
+
+def _show_outcome_banner(slot, view: dict) -> None:
+    line = _outcome_line(view)
+    with slot.container():
+        st.markdown(_badge(view["decision_label"]), unsafe_allow_html=True)
+        if line:
+            st.caption(line)
 
 
 def _badge(label: str) -> str:
@@ -802,6 +878,7 @@ def _page_console() -> None:
     if not work_queue():
         st.error("The demo book is empty. Use Reset demo.")
         return
+    banner_slot = st.empty()
     ops_slot = st.empty()
     st.subheader("Open book")
     board_slot = st.empty()
@@ -856,6 +933,7 @@ def _page_console() -> None:
                 )
                 st.session_state["open_stage"] = None
                 st.session_state["console_view"] = view
+                st.toast(f"{view['decision_label']}. {_outcome_line(view)}"[:180])
                 _play(view)
             except Exception as exc:
                 st.session_state.pop("console_view", None)
@@ -878,6 +956,9 @@ def _page_console() -> None:
         )
 
     _refresh_book(ops_slot, board_slot, meta_slot, chart_slot)
+    saved = st.session_state.get("console_view")
+    if saved:
+        _show_outcome_banner(banner_slot, saved)
 
 
 def _page_inbox() -> None:
