@@ -1405,10 +1405,10 @@ def classify_reply_node(
     state: AgentState,
 ) -> dict:
 
-    classification = (
-        mock_classify_reply(
-            state["reply_text"]
-        )
+    from src.classifier import classify_reply
+
+    classification = classify_reply(
+        state["reply_text"]
     )
 
     return {

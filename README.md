@@ -2,7 +2,7 @@
 
 Governed agent for accounts-receivable follow-up. The agent classifies a customer reply, retrieves account evidence, and recommends a next step. A deterministic policy layer decides whether that step is allowed. Routine cases can proceed. Risky or unauthorized cases go to a person, with an audit record either way.
 
-This repository is the academic build. It uses a deterministic stand-in for the reasoning layer, so the demo does not need a model or an API key.
+This repository is the academic build. The demo and the synthetic eval use a deterministic stand-in for the reasoning layer, so they do not need a model or an API key. An optional intent adapter (`CLEARTIDE_CLASSIFIER=llm` plus `CLEARTIDE_CLASSIFIER_API_KEY`) accepts only the seven controlled intents, a confidence from 0 to 1, and secondary intents, then applies policy precedence. Invalid model output falls back to the stand-in, or to `UNCLEAR` when the label itself is not in the vocabulary. The live Streamlit app does not set that switch.
 
 ## Class demo
 
@@ -41,4 +41,4 @@ The published URL above is a placeholder. Confirm it after the app is created. U
 - [docs/business_value.md](docs/business_value.md) — roll-off collections, qualitative only
 - [docs/limitations.md](docs/limitations.md)
 - [docs/AI_DISCLOSURE.md](docs/AI_DISCLOSURE.md)
-- [docs/traceability_matrix.md](docs/traceability_matrix.md)
+- [docs/traceability_matrix.md](docs/traceability_matrix.md) — FR 39 implemented; PR 18 implemented and 1 partial; DR 1 implemented and 2 open; GV 4 implemented and 2 open. No functional requirement is still partial.

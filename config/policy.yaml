@@ -50,6 +50,13 @@ risk:
       minimum: 0.80
       maximum: 1.00
 
+# Autonomous customer messages use the band, not the numeric score.
+# Payment-plan authority stays in payment_plans.
+risk_band_authority:
+  autonomous_message_bands:
+    - LOW
+    - MEDIUM
+
 payment_plans:
   LOW:
     max_duration_days: 60

@@ -2,7 +2,7 @@
 
 ## Limitations of this capstone build
 
-- The reasoning layer is a deterministic stand-in. Intent comes from configured phrases, not from a language model. Paraphrases outside those phrases become `UNCLEAR` and escalate. That is safe and it is also narrow.
+- The reasoning layer used by the demo and the synthetic eval is a deterministic stand-in. Intent comes from configured phrases, not from a live model. Paraphrases outside those phrases become `UNCLEAR` and escalate. An optional classifier adapter can accept a model (`CLEARTIDE_CLASSIFIER=llm` plus an API key) and checks the reply against the seven-intent schema. That path is unit-tested with a fake client. It is off by default, and this capstone does not call it.
 - The synthetic evaluation scores that stand-in. High decision accuracy is evidence that the harness is consistent with its labels. It is not a benchmark of a production model, and it is not a business result.
 - Risk scores in the demo and tests are stored fixtures. A missing or stale score fails closed to the highest band. There is no trained model in this repository.
 - Nothing is delivered. Email and SMS are decisions, not provider calls. There is no telephony, no bank feed, and no live customer data.
