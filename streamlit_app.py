@@ -26,8 +26,8 @@ DB_PATH = _bind_database()
 import streamlit as st
 
 st.set_page_config(
-    page_title="Cleartide ACA",
-    page_icon="🌊",
+    page_title="Cleartide",
+    page_icon=str(ROOT / "assets" / "cleartide-favicon.png"),
     layout="wide",
     initial_sidebar_state="collapsed",
 )
@@ -175,27 +175,44 @@ def _reset_demo() -> None:
     st.rerun()
 
 
+LOGO_SVG = """<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 160" width="100%" height="100%" aria-hidden="true"><path d="M20,120 C50,55 75,55 100,90 C120,115 140,110 160,90 C180,65 195,45 210,35" fill="none" stroke="#F1F6F7" stroke-width="13" stroke-linecap="round" stroke-linejoin="round"/><circle cx="210" cy="35" r="10" fill="#2BBBAD"/></svg>"""
+
+
 def _inject_css() -> None:
     st.markdown(
         """
         <style>
+        @import url('https://fonts.googleapis.com/css2?family=Archivo:wght@500;600;700&family=IBM+Plex+Mono:wght@400;500;600&family=Public+Sans:wght@400;500;600&display=swap');
         :root { color-scheme: dark; }
+        html, body, [class*="css"] {
+            font-family: "Public Sans", "Segoe UI", sans-serif;
+        }
         html, body, .stApp, [data-testid="stAppViewContainer"],
         [data-testid="stHeader"], [data-testid="stToolbar"],
         [data-testid="stDecoration"], [data-testid="stBottom"],
         [data-testid="stSidebar"], [data-testid="stSidebarContent"],
         section.main, .main .block-container {
-            background-color: #07141f !important;
-            color: #E7F1F4 !important;
+            background-color: #061220 !important;
+            color: #F1F6F7 !important;
         }
         .stApp {
-            background: radial-gradient(1200px 500px at 90% -10%, rgba(43,187,173,.16), transparent 45%), #07141f !important;
+            background:
+                radial-gradient(920px 520px at 92% -12%, rgba(43,187,173,.28), transparent 58%),
+                radial-gradient(680px 460px at -8% 8%, rgba(22,50,87,.9), transparent 52%),
+                #061220 !important;
         }
         [data-testid="stHeader"], [data-testid="stDecoration"] { background: transparent !important; }
-        [data-testid="stSidebar"] { border-right: 1px solid #1c3348; }
-        h1, h2, h3, p, span, label, li { color: #E7F1F4; }
-        h1, h2, h3 { letter-spacing: -0.03em; }
-        [data-testid="stCaptionContainer"] p, .stCaption { color: #9fb3c4 !important; }
+        [data-testid="stSidebar"] {
+            background: #081827 !important;
+            border-right: 1px solid rgba(169,194,201,.18);
+        }
+        h1, h2, h3 {
+            font-family: Archivo, "Segoe UI", sans-serif !important;
+            letter-spacing: -0.035em;
+            color: #F1F6F7 !important;
+        }
+        p, li, label { color: #E6EEF0; }
+        [data-testid="stCaptionContainer"] p, .stCaption { color: #A9C2C9 !important; }
         div[data-testid="stMetric"],
         [data-testid="stExpander"] details,
         [data-testid="stAlert"],
@@ -205,96 +222,208 @@ def _inject_css() -> None:
         .stTextInput input, .stTextArea textarea,
         [data-baseweb="select"] > div, [data-baseweb="input"] > div,
         [data-baseweb="textarea"] textarea {
-            background-color: #12263a !important;
-            color: #E7F1F4 !important;
-            border-color: #1e3a52 !important;
+            background: linear-gradient(180deg, rgba(14,39,64,.78), rgba(8,24,39,.86)) !important;
+            color: #F1F6F7 !important;
+            border-color: rgba(169,194,201,.22) !important;
         }
         div[data-testid="stMetric"] {
-            border: 1px solid #1e3a52;
-            border-radius: 14px;
-            padding: 10px 14px;
+            border: 1px solid rgba(43,187,173,.35);
+            border-radius: 16px;
+            padding: 12px 14px 8px;
             cursor: default;
+            box-shadow: 0 10px 28px rgba(0,0,0,.28), inset 0 1px 0 rgba(241,246,247,.08), 0 0 22px rgba(43,187,173,.12);
+            animation: aca-glow 1.8s ease-out;
         }
-        [data-testid="stMetricLabel"] p, [data-testid="stMetricValue"] {
-            color: #E7F1F4 !important;
+        [data-testid="stMetricLabel"] p {
+            font-family: "IBM Plex Mono", ui-monospace, monospace !important;
+            letter-spacing: .08em;
+            text-transform: uppercase;
+            color: #A9C2C9 !important;
+            font-size: 0.72rem !important;
         }
-        [data-testid="stExpander"] summary, [data-testid="stExpander"] details {
-            color: #E7F1F4 !important;
+        [data-testid="stMetricValue"] {
+            font-family: "IBM Plex Mono", ui-monospace, monospace !important;
+            color: #F1F6F7 !important;
+            text-shadow: 0 0 16px rgba(43,187,173,.55);
         }
+        [data-testid="stExpander"] summary { color: #F1F6F7 !important; }
         .st-key-view-switch button {
-            background: #12263a !important;
-            color: #E7F1F4 !important;
-            border-color: #1e3a52 !important;
+            background: #0E2740 !important;
+            color: #F1F6F7 !important;
+            border-color: rgba(169,194,201,.28) !important;
+            font-family: "IBM Plex Mono", ui-monospace, monospace !important;
         }
         .st-key-view-switch button[aria-checked="true"],
         .st-key-view-switch button[aria-pressed="true"] {
-            background: #134e4a !important;
-            color: #d9fffa !important;
+            background: #1E8F86 !important;
+            color: #061220 !important;
+            border-color: #2BBBAD !important;
+        }
+        .stButton > button, button[kind] {
+            border-radius: 999px;
+            border: 1px solid rgba(43,187,173,.4) !important;
+            transition: transform .16s ease, box-shadow .16s ease;
+        }
+        .stButton > button:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 22px rgba(43,187,173,.22);
         }
         button { cursor: pointer; }
-        .aca-brand { display: flex; gap: 14px; align-items: center; margin-bottom: 8px; }
-        .aca-brand h1 { margin: 0; font-size: 1.8rem; color: #E7F1F4; }
-        .aca-brand p { margin: 2px 0 0; color: #9fb3c4; }
+        .aca-brand {
+            display: flex;
+            gap: 16px;
+            align-items: center;
+            margin: 4px 0 14px;
+        }
+        .aca-mark {
+            width: 78px;
+            height: 52px;
+            flex: 0 0 auto;
+            filter: drop-shadow(0 0 10px rgba(43,187,173,.45));
+        }
+        .aca-kicker {
+            margin: 0;
+            font-family: "IBM Plex Mono", ui-monospace, monospace;
+            font-size: 0.74rem;
+            letter-spacing: .16em;
+            text-transform: uppercase;
+            color: #2BBBAD !important;
+        }
+        .aca-brand h1 {
+            margin: 0;
+            font-size: 2.6rem;
+            line-height: 1;
+            color: #F1F6F7 !important;
+        }
+        .aca-brand p { margin: 6px 0 0; color: #A9C2C9; }
         .aca-card {
-            background: #12263a;
-            border: 1px solid #1e3a52;
-            border-left: 4px solid var(--accent, #8aa0b2);
-            border-radius: 14px;
-            padding: 12px 14px 8px;
+            background: linear-gradient(180deg, rgba(14,39,64,.72), rgba(8,24,39,.82));
+            border: 1px solid rgba(169,194,201,.2);
+            border-left: 4px solid var(--accent, #5A7089);
+            border-radius: 18px;
+            padding: 14px 14px 10px;
             min-height: 132px;
             cursor: default;
+            box-shadow: 0 16px 36px rgba(0,0,0,.28), inset 0 1px 0 rgba(241,246,247,.07);
+            backdrop-filter: blur(8px);
+            transition: transform .16s ease, box-shadow .16s ease;
         }
-        .aca-card strong { display: block; font-size: 1.02rem; color: #E7F1F4; }
-        .aca-card span { color: #9fb3c4; font-size: 0.92rem; }
+        .aca-card:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 18px 36px rgba(0,0,0,.34), 0 0 18px rgba(43,187,173,.16);
+        }
+        .aca-card strong {
+            display: block;
+            font-family: Archivo, sans-serif;
+            font-size: 1.05rem;
+            color: #F1F6F7;
+        }
+        .aca-card span {
+            font-family: "IBM Plex Mono", ui-monospace, monospace;
+            color: #A9C2C9;
+            font-size: 0.82rem;
+        }
         .aca-chip {
             display: inline-block;
             margin-top: 8px;
             padding: 3px 8px;
             border-radius: 999px;
-            font-size: 0.75rem;
-            font-weight: 700;
+            font-family: "IBM Plex Mono", ui-monospace, monospace;
+            font-size: 0.72rem;
+            font-weight: 600;
             letter-spacing: .04em;
-            color: #07141f;
-            background: var(--accent, #8aa0b2);
+            color: #061220 !important;
+            background: var(--accent, #A9C2C9);
             cursor: default;
             pointer-events: none;
         }
         .aca-progress {
             display: flex;
             flex-wrap: wrap;
-            gap: 6px;
-            margin: 6px 0 4px;
+            align-items: center;
+            gap: 0;
+            margin: 8px 0 4px;
         }
-        .aca-pill {
+        .aca-node {
             pointer-events: none;
             cursor: default;
-            user-select: none;
-            border-radius: 999px;
-            padding: 3px 10px;
-            font-size: 0.78rem;
-            font-weight: 650;
-            background: #102233;
-            color: #8aa0b2;
-            border: 1px solid #1e3a52;
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            color: #A9C2C9;
+            font-family: "IBM Plex Mono", ui-monospace, monospace;
+            font-size: 0.75rem;
+            font-weight: 500;
         }
-        .aca-pill.on { background: #134e4a; color: #d9fffa; border-color: #2BBBAD; }
-        .aca-pill.done { background: #0f3d45; color: #b7fff4; border-color: #1e8f86; }
+        .aca-node i {
+            width: 11px;
+            height: 11px;
+            border-radius: 50%;
+            background: #5A7089;
+            box-shadow: 0 0 0 4px rgba(90,112,137,.18);
+        }
+        .aca-node.on { color: #F1F6F7; }
+        .aca-node.on i {
+            background: #2BBBAD;
+            box-shadow: 0 0 12px #2BBBAD;
+            animation: aca-node 1.4s ease-in-out infinite;
+        }
+        .aca-node.done { color: #E6EEF0; }
+        .aca-node.done i { background: #1E8F86; box-shadow: 0 0 8px rgba(43,187,173,.7); }
+        .aca-join {
+            width: 22px;
+            height: 2px;
+            margin: 0 6px;
+            background: linear-gradient(90deg, #1E8F86, #2BBBAD);
+            box-shadow: 0 0 8px rgba(43,187,173,.45);
+        }
         .aca-badge {
             display: inline-block;
             margin: 8px 0 14px;
-            padding: 12px 18px;
-            border-radius: 14px;
-            font-size: 1.6rem;
-            font-weight: 800;
+            padding: 14px 22px;
+            border-radius: 16px;
+            font-family: Archivo, sans-serif;
+            font-size: 1.8rem;
+            font-weight: 700;
             letter-spacing: .04em;
             cursor: default;
             pointer-events: none;
         }
-        .aca-badge.ok { background: #134e4a; color: #b7fff4; }
-        .aca-badge.warn { background: #4a3414; color: #ffd7a1; }
-        .aca-badge.bad { background: #4a1c24; color: #ffc1c1; }
-        .aca-rule { display: flex; justify-content: space-between; gap: 12px; padding: 6px 0; border-bottom: 1px solid #1e3a52; }
-        .pass { color: #8ef0e2; } .fail { color: #ffb4b4; } .skip { color: #8aa0b2; }
+        .aca-badge.ok {
+            background: #0E3d38;
+            color: #F1F6F7;
+            border: 1px solid #2BBBAD;
+            box-shadow: 0 0 28px rgba(43,187,173,.55);
+        }
+        .aca-badge.warn {
+            background: #3d2c12;
+            color: #ffe3bf;
+            border: 1px solid #e0a15a;
+            box-shadow: 0 0 24px rgba(224,161,90,.4);
+        }
+        .aca-badge.bad {
+            background: #3d1820;
+            color: #ffd0d0;
+            border: 1px solid #e06b6b;
+            box-shadow: 0 0 24px rgba(224,107,107,.42);
+        }
+        .aca-rule {
+            display: flex;
+            justify-content: space-between;
+            gap: 12px;
+            padding: 6px 0;
+            border-bottom: 1px solid rgba(90,112,137,.45);
+            font-family: "Public Sans", sans-serif;
+        }
+        .pass { color: #8ef0e2; } .fail { color: #ffb4b4; } .skip { color: #A9C2C9; }
+        @keyframes aca-glow {
+            0% { box-shadow: 0 0 0 0 rgba(43,187,173,.45); }
+            100% { box-shadow: 0 10px 28px rgba(0,0,0,.28), 0 0 0 12px rgba(43,187,173,0); }
+        }
+        @keyframes aca-node {
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(1.18); }
+        }
         @media (max-width: 760px) {
             .main .block-container { padding-left: 0.8rem; padding-right: 0.8rem; }
             [data-testid="stHorizontalBlock"] { flex-wrap: wrap !important; gap: 0.45rem; }
@@ -315,7 +444,15 @@ def _inject_css() -> None:
             }
             button { min-height: 44px; }
             .aca-card { min-height: 0; }
-            .aca-badge { font-size: 1.25rem; }
+            .aca-brand h1 { font-size: 1.85rem; }
+            .aca-badge { font-size: 1.25rem; padding: 10px 14px; }
+            .aca-join { width: 12px; }
+        }
+        @media (prefers-reduced-motion: reduce) {
+            *, *::before, *::after {
+                animation: none !important;
+                transition: none !important;
+            }
         }
         </style>
         """,
@@ -325,15 +462,12 @@ def _inject_css() -> None:
 
 def _brand() -> None:
     st.markdown(
-        """
+        f"""
         <div class="aca-brand">
-          <svg width="54" height="36" viewBox="0 0 240 160" aria-hidden="true">
-            <rect width="240" height="160" rx="28" fill="#163257"/>
-            <path d="M40,118 C64,66 84,66 104,94 C120,114 136,110 152,94 C168,74 180,58 192,48" fill="none" stroke="#FFFFFF" stroke-width="14" stroke-linecap="round"/>
-            <circle cx="192" cy="48" r="11" fill="#2BBBAD"/>
-          </svg>
+          <div class="aca-mark">{LOGO_SVG}</div>
           <div>
-            <h1>Cleartide collections</h1>
+            <p class="aca-kicker">Collections agent</p>
+            <h1>Cleartide</h1>
             <p>Live agent console · policy decides · every step is audited</p>
           </div>
         </div>
@@ -343,13 +477,23 @@ def _brand() -> None:
 
 
 def _plotly_layout(fig, height=280):
+    mono = "IBM Plex Mono, ui-monospace, monospace"
+    axis = dict(
+        gridcolor="rgba(90,112,137,.35)",
+        zerolinecolor="rgba(90,112,137,.35)",
+        tickfont=dict(family=mono, color="#A9C2C9", size=11),
+        title_font=dict(family=mono, color="#A9C2C9"),
+    )
     fig.update_layout(
         paper_bgcolor="rgba(0,0,0,0)",
         plot_bgcolor="rgba(0,0,0,0)",
-        font_color="#E7F1F4",
+        font=dict(family=mono, color="#E6EEF0", size=12),
+        title_font=dict(family="Archivo, sans-serif", color="#F1F6F7", size=16),
         height=height,
-        margin=dict(l=10, r=10, t=30, b=10),
-        legend=dict(orientation="h"),
+        margin=dict(l=10, r=10, t=36, b=10),
+        legend=dict(orientation="h", font=dict(family=mono, color="#A9C2C9", size=11)),
+        xaxis=axis,
+        yaxis=axis,
     )
     return fig
 
@@ -400,7 +544,9 @@ def _progress(active: int, done: bool = False) -> str:
             klass = "on"
         else:
             klass = ""
-        parts.append(f'<span class="aca-pill {klass}">{name}</span>')
+        if index:
+            parts.append('<span class="aca-join"></span>')
+        parts.append(f'<span class="aca-node {klass}"><i></i>{name}</span>')
     parts.append("</div>")
     return "".join(parts)
 
@@ -575,13 +721,19 @@ def _charts(book: list[dict], selected: dict, ops: dict) -> None:
             mode="gauge+number",
             value=score,
             title={"text": f"{selected['customer_name']} risk"},
+            number={"font": {"family": "IBM Plex Mono, monospace", "color": "#F1F6F7"}},
             gauge={
-                "axis": {"range": [0, 1]},
+                "axis": {
+                    "range": [0, 1],
+                    "tickfont": {"family": "IBM Plex Mono, monospace", "color": "#A9C2C9"},
+                },
                 "bar": {"color": "#2BBBAD"},
+                "bgcolor": "rgba(0,0,0,0)",
+                "borderwidth": 0,
                 "steps": [
-                    {"range": [0, 0.3], "color": "#163a3a"},
-                    {"range": [0.3, 0.6], "color": "#3a3416"},
-                    {"range": [0.6, 1], "color": "#3a1c22"},
+                    {"range": [0, 0.3], "color": "#0E2740"},
+                    {"range": [0.3, 0.6], "color": "#163257"},
+                    {"range": [0.6, 1], "color": "#3a2430"},
                 ],
             },
         )
@@ -590,7 +742,14 @@ def _charts(book: list[dict], selected: dict, ops: dict) -> None:
 
     frames = portfolio_frames(book)
     aging = frames["aging"] or {"No balance": 0}
-    bars = go.Figure(go.Bar(x=list(aging), y=list(aging.values()), marker_color="#2BBBAD"))
+    teals = ["#1E8F86", "#2BBBAD", "#14998c", "#7fd9cf", "#A9C2C9"]
+    bars = go.Figure(
+        go.Bar(
+            x=list(aging),
+            y=list(aging.values()),
+            marker_color=[teals[index % len(teals)] for index in range(len(aging))],
+        )
+    )
     bars.update_layout(title="Open balance by aging")
     mid.plotly_chart(_plotly_layout(bars, 260), width="stretch")
 
