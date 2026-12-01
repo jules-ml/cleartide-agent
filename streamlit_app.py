@@ -478,14 +478,30 @@ def _inject_css() -> None:
                 visibility: hidden;
             }
             [data-testid="stHeader"] {
-                z-index: 1000002;
-                pointer-events: auto;
+                pointer-events: none !important;
+            }
+            [data-testid="stHeader"] button,
+            [data-testid="stHeader"] a,
+            [data-testid="stToolbar"] button,
+            [data-testid="stToolbar"] a {
+                pointer-events: auto !important;
+            }
+            [data-testid="stMainBlockContainer"] button,
+            [data-testid="stMainBlockContainer"] textarea,
+            [data-testid="stMainBlockContainer"] input,
+            [data-testid="stMainBlockContainer"] [role="combobox"] {
+                pointer-events: auto !important;
+                touch-action: manipulation;
+            }
+            .aca-card {
+                backdrop-filter: none;
+                transform: none !important;
             }
             [data-testid="stSidebarCollapsedControl"],
             [data-testid="collapsedControl"] {
                 pointer-events: auto !important;
                 visibility: visible !important;
-                z-index: 1000003;
+                
             }
         }
         @media (prefers-reduced-motion: reduce) {
