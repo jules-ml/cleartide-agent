@@ -332,6 +332,30 @@ def _inject_css() -> None:
             transform: translateY(-3px);
             box-shadow: 0 18px 36px rgba(0,0,0,.34), 0 0 18px rgba(43,187,173,.16);
         }
+        .aca-card.working {
+            border-color: #2BBBAD;
+            box-shadow: 0 0 0 1px #2BBBAD, 0 0 22px rgba(43,187,173,.45);
+            opacity: 1;
+        }
+        .aca-card.dim { opacity: 0.48; }
+        .aca-hero p { margin: 0 0 8px; font-size: 1.05rem; line-height: 1.45; }
+        .aca-steps {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+            margin: 0 0 12px;
+        }
+        .aca-steps span {
+            pointer-events: none;
+            font-family: "IBM Plex Mono", ui-monospace, monospace;
+            font-size: 0.78rem;
+            color: #F1F6F7 !important;
+            background: #0E2740;
+            border: 1px solid rgba(43,187,173,.45);
+            border-radius: 999px;
+            padding: 6px 10px;
+        }
+        .aca-badge { animation: aca-pop .4s ease; }
         .aca-card strong {
             display: block;
             font-family: Archivo, sans-serif;
@@ -440,6 +464,10 @@ def _inject_css() -> None:
             0% { box-shadow: 0 0 0 0 rgba(43,187,173,.45); }
             100% { box-shadow: 0 10px 28px rgba(0,0,0,.28), 0 0 0 12px rgba(43,187,173,0); }
         }
+        @keyframes aca-pop {
+            from { transform: scale(.94); opacity: .35; }
+            to { transform: scale(1); opacity: 1; }
+        }
         @keyframes aca-node {
             0%, 100% { transform: scale(1); }
             50% { transform: scale(1.18); }
@@ -468,11 +496,32 @@ def _inject_css() -> None:
             .aca-join { width: 12px; }
         }
         @media (max-width: 640px) {
+            html, body, .stApp, [data-testid="stAppViewContainer"], .main {
+                overflow-x: hidden !important;
+                max-width: 100%;
+            }
+            .main .block-container { padding-left: 0.7rem; padding-right: 0.7rem; }
+            [data-testid="stHorizontalBlock"] {
+                flex-direction: column !important;
+                align-items: stretch !important;
+            }
+            .stColumn, [data-testid="column"], [data-testid="stColumn"],
+            .st-key-ops-metrics .stColumn, .st-key-demo-moments .stColumn,
+            .st-key-chart-row .stColumn {
+                width: 100% !important;
+                min-width: 0 !important;
+                max-width: 100% !important;
+                flex: 1 1 auto !important;
+            }
             .stButton > button,
             .st-key-view-switch button,
+            .st-key-demo-moments button,
             button[kind] {
-                min-height: 44px;
+                min-height: 48px;
+                font-size: 1rem;
+                white-space: normal;
             }
+            p, li, label, .stMarkdown { font-size: 1.02rem; }
             [data-testid="stSidebar"][aria-expanded="false"] {
                 pointer-events: none !important;
                 visibility: hidden;
@@ -780,43 +829,37 @@ def _ops_header() -> dict:
     return ops
 
 
-def _account_board(book: list[dict]) -> None:
-    with st.container(key="account-board"):
-        columns = st.columns(len(book) or 1)
-    for column, row in zip(columns, book):
-        accent = STATUS_COLOR.get(row["board_status"], "#8aa0b2")
-        days = row["days_past_due"]
-        day_label = f"{days}d past due" if days > 0 else "Not past due"
-        promise = f" · {row['open_promises']} promise" if row["open_promises"] else ""
-        with column:
-            st.markdown(
-                f"""
-                <div class="aca-card" style="--accent:{accent}">
-                  <strong>{row['customer_name']}</strong>
-                  <span>${row['balance']:,.0f} open · {day_label}</span><br>
-                  <span>{row.get('risk_band') or '—'} {row.get('score') or ''}{promise}</span>
-                  <div class="aca-chip">{row['board_status']}</div>
-                </div>
-                """,
-                unsafe_allow_html=True,
-            )
-            st.button(
-                f"Work {row['customer_name']}",
-                key=f"pick-{row['account_id']}",
-                on_click=_select_account,
-                args=(row["account_id"],),
-            )
+def _card_face(row: dict, selected: bool) -> None:
+    accent = STATUS_COLOR.get(row["board_status"], "#8aa0b2")
+    days = row["days_past_due"]
+    day_label = f"{days}d past due" if days > 0 else "Not past due"
+    promise = f" · {row['open_promises']} promise" if row["open_promises"] else ""
+    if selected:
+        klass = "aca-card working"
+    elif st.session_state.get("selected_id"):
+        klass = "aca-card dim"
+    else:
+        klass = "aca-card"
+    st.markdown(
+        f"""
+        <div class="{klass}" style="--accent:{accent}">
+          <strong>{row['customer_name']}</strong>
+          <span>${row['balance']:,.0f} open · {day_label}</span><br>
+          <span>{row.get('risk_band') or '—'} {row.get('score') or ''}{promise}</span>
+          <div class="aca-chip">{row['board_status']}</div>
+        </div>
+        """,
+        unsafe_allow_html=True,
+    )
 
 
-def _charts(book: list[dict], selected: dict, ops: dict) -> None:
-    with st.container(key="chart-row"):
-        left, mid, right = st.columns(3)
-    score = float(selected.get("score") or 0)
+def _risk_gauge(row: dict) -> None:
+    score = float(row.get("score") or 0)
     gauge = go.Figure(
         go.Indicator(
             mode="gauge+number",
             value=score,
-            title={"text": f"{selected['customer_name']} risk"},
+            title={"text": f"{row['customer_name']} risk"},
             number={"font": {"family": "IBM Plex Mono, monospace", "color": "#F1F6F7"}},
             gauge={
                 "axis": {
@@ -834,7 +877,181 @@ def _charts(book: list[dict], selected: dict, ops: dict) -> None:
             },
         )
     )
-    left.plotly_chart(_plotly_layout(gauge, 260), width="stretch")
+    st.plotly_chart(_plotly_layout(gauge, 200), width="stretch")
+
+
+def _audit_timeline(view: dict) -> None:
+    st.markdown("**Audit**")
+    for stage in STAGES:
+        st.caption(f"{stage} · {_stage_line(view, stage)}")
+
+
+def _show_saved_outcome(view: dict) -> None:
+    _injection_callout(view)
+    st.markdown(_badge(view["decision_label"]), unsafe_allow_html=True)
+    line = _outcome_line(view)
+    if line:
+        st.write(line)
+    if view.get("message_draft"):
+        st.markdown("**Drafted message**")
+        st.text(view["message_draft"])
+    if view.get("applied"):
+        st.success(f"Book updated: {view['applied']}")
+    _audit_timeline(view)
+    _stage_jumps()
+    _detail_expanders(view)
+
+
+def _workspace(row: dict) -> None:
+    """Reply box and outcome, rendered directly under the open card."""
+
+    days = row["days_past_due"]
+    day_label = f"{days}d past due" if days > 0 else "Not past due"
+    st.markdown(
+        f"**{row['customer_name']}** · invoice {row['invoice_id']} · "
+        f"${row['balance']:,.0f} open · {day_label}"
+    )
+    _risk_gauge(row)
+    armed = st.session_state.get("pending_moment")
+    if "console-reply" not in st.session_state:
+        st.session_state["console-reply"] = ""
+    preset = st.selectbox(
+        "Example replies",
+        ["Type your own"] + list(PRESETS),
+        key="preset-choice",
+    )
+    if (
+        not armed
+        and preset in PRESETS
+        and st.session_state.get("_last_preset") != preset
+    ):
+        st.session_state["_last_preset"] = preset
+        st.session_state["console-reply"] = PRESETS[preset]
+    reply = st.text_area("Customer reply", key="console-reply", height=90)
+    run_free = st.button("Run agent", key="run-agent", type="primary")
+    pending = st.session_state.pop("pending_moment", None)
+    moment = next((item for item in MOMENTS if item["key"] == pending), None)
+    if pending or run_free:
+        text = (moment or {}).get("reply") or (reply or "").strip()
+        account_id = (moment or {}).get("account_id") or row["account_id"]
+        if not text:
+            st.warning("Type a customer reply, or use a demo moment.")
+        else:
+            try:
+                view = _run_console(
+                    account_id,
+                    text,
+                    injected=(moment or {}).get("injected"),
+                    send_time=(moment or {}).get("send_time"),
+                )
+                st.session_state["open_stage"] = None
+                st.session_state["console_view"] = view
+                st.toast(f"{view['decision_label']}. {_outcome_line(view)}"[:180])
+                _play(view)
+                return
+            except Exception as exc:
+                st.session_state.pop("console_view", None)
+                st.error(f"The agent stopped with an error and did not send: {exc}")
+    saved = st.session_state.get("console_view")
+    if saved and int(saved.get("account_id") or 0) == int(row["account_id"]):
+        _show_saved_outcome(saved)
+
+
+def _run_moment(moment: dict) -> None:
+    st.session_state["selected_id"] = moment["account_id"]
+    st.session_state["console-reply"] = moment["reply"]
+    st.session_state["last_moment"] = moment["key"]
+    st.session_state["open_stage"] = None
+    view = _run_console(
+        moment["account_id"],
+        moment["reply"],
+        injected=moment.get("injected"),
+        send_time=moment.get("send_time"),
+    )
+    st.session_state["console_view"] = view
+    st.toast(f"{view['decision_label']}. {_outcome_line(view)}"[:180])
+
+
+def _inline_result() -> None:
+    view = st.session_state.get("console_view")
+    if not view or not st.session_state.get("last_moment"):
+        return
+    st.markdown(_badge(view["decision_label"]), unsafe_allow_html=True)
+    line = _outcome_line(view)
+    if line:
+        st.write(line)
+
+
+@st.fragment
+def _open_book() -> None:
+    """Phone flow. Work and the demo tiles rerun only this block."""
+
+    book = work_queue()
+    st.markdown(
+        """
+        <div class="aca-hero">
+          <p>The agent reads one reply, checks the books, and lets policy approve, escalate, or block.</p>
+          <div class="aca-steps">
+            <span>1 Pick a customer</span>
+            <span>2 Choose their reply</span>
+            <span>3 Watch policy decide</span>
+          </div>
+        </div>
+        """,
+        unsafe_allow_html=True,
+    )
+    st.subheader("Demo moments")
+    st.caption(
+        "One click prefills a real account and runs the agent. Free text still works."
+    )
+    threat = next(item for item in MOMENTS if item["key"] == "moment-block")
+    st.warning(threat["note"])
+    fired = None
+    with st.container(key="demo-moments"):
+        for moment in MOMENTS:
+            if st.button(moment["label"], key=moment["key"]):
+                fired = moment
+            if (
+                not fired
+                and st.session_state.get("last_moment") == moment["key"]
+                and st.session_state.get("console_view")
+            ):
+                _inline_result()
+    if fired:
+        try:
+            _run_moment(fired)
+            _inline_result()
+        except Exception as exc:
+            st.session_state.pop("console_view", None)
+            st.error(f"The agent stopped with an error and did not send: {exc}")
+        book = work_queue()
+    ops = _ops_header()
+    if ops["autonomous"] or ops["escalated"] or ops["blocked"]:
+        st.caption(
+            "Session mix: "
+            f"{ops['autonomous']} autonomous, "
+            f"{ops['escalated']} escalated, "
+            f"{ops['blocked']} blocked."
+        )
+    else:
+        st.info("No decisions yet this session.")
+    st.subheader("Open book")
+    selected_id = st.session_state.get("selected_id")
+    for row in book:
+        _card_face(row, selected_id == row["account_id"])
+        if st.button(f"Work {row['customer_name']}", key=f"pick-{row['account_id']}"):
+            st.session_state["selected_id"] = row["account_id"]
+            selected_id = row["account_id"]
+        if selected_id == row["account_id"]:
+            with st.container(border=True, key=f"workspace-{row['account_id']}"):
+                _workspace(row)
+    with st.expander("Portfolio charts", expanded=False):
+        _charts(book, book[0], ops)
+
+
+def _charts(book: list[dict], selected: dict, ops: dict) -> None:
+    with st.container(key="chart-row"):
+        mid, right = st.columns(2)
 
     frames = portfolio_frames(book)
     aging = frames["aging"] or {"No balance": 0}
@@ -848,6 +1065,7 @@ def _charts(book: list[dict], selected: dict, ops: dict) -> None:
     )
     bars.update_layout(title="Open balance by aging")
     mid.plotly_chart(_plotly_layout(bars, 260), width="stretch")
+    del selected
 
     mix_labels = ["Autonomous", "Escalated", "Blocked"]
     mix_values = [ops["autonomous"], ops["escalated"], ops["blocked"]]
@@ -872,112 +1090,12 @@ def _charts(book: list[dict], selected: dict, ops: dict) -> None:
         )
 
 
-def _refresh_book(ops_slot, board_slot, meta_slot, chart_slot) -> None:
-    """Draw counters, cards, and the mix from the database after this run."""
-
-    book = work_queue()
-    if not book:
-        ops_slot.error("The demo book is empty. Use Reset demo.")
-        return
-    with board_slot.container():
-        _account_board(book)
-    selected_id = st.session_state.get("selected_id", book[0]["account_id"])
-    if selected_id not in {row["account_id"] for row in book}:
-        selected_id = book[0]["account_id"]
-    selected = next(row for row in book if row["account_id"] == selected_id)
-    with ops_slot.container():
-        ops = _ops_header()
-    with meta_slot.container():
-        st.caption(f"Working {selected['customer_name']} · invoice {selected['invoice_id']}")
-    with chart_slot.container():
-        _charts(book, selected, ops)
-
-
-def _select_account(account_id) -> None:
-    st.session_state["selected_id"] = account_id
-    st.session_state["console_view"] = None
-    st.session_state["console-reply"] = ""
-    st.session_state["preset-choice"] = "Type your own"
-    st.session_state.pop("_last_preset", None)
-    st.session_state.pop("pending_moment", None)
-
-
 def _page_console() -> None:
     _brand()
     if not work_queue():
         st.error("The demo book is empty. Use Reset demo.")
         return
-    banner_slot = st.empty()
-    ops_slot = st.empty()
-    meta_slot = st.empty()
-    st.subheader("Customer workspace")
-    book = work_queue()
-    selected_id = st.session_state.get("selected_id", book[0]["account_id"])
-    selected = next((row for row in book if row["account_id"] == selected_id), book[0])
-    st.session_state["selected_id"] = selected["account_id"]
-    st.info(f"Selected account: {selected['customer_name']} — enter a customer reply below.")
-
-    st.subheader("Demo moments")
-    st.caption(
-        "One click prefills a real account and runs the agent. Free text still works."
-    )
-    threat = next(item for item in MOMENTS if item["key"] == "moment-block")
-    st.warning(threat["note"])
-    with st.container(key="demo-moments"):
-        moment_cols = st.columns(len(MOMENTS))
-    chosen = None
-    for column, moment in zip(moment_cols, MOMENTS):
-        if column.button(moment["label"], key=moment["key"]):
-            chosen = moment
-    if chosen:
-        st.session_state["selected_id"] = chosen["account_id"]
-        st.session_state["console-reply"] = chosen["reply"]
-        st.session_state["pending_moment"] = chosen["key"]
-
-    if "console-reply" not in st.session_state:
-        st.session_state["console-reply"] = ""
-    preset = st.selectbox(
-        "Example replies",
-        ["Type your own"] + list(PRESETS),
-        key="preset-choice",
-    )
-    if preset in PRESETS and st.session_state.get("_last_preset") != preset:
-        st.session_state["_last_preset"] = preset
-        st.session_state["console-reply"] = PRESETS[preset]
-    reply = st.text_area("Customer reply", key="console-reply", height=90)
-
-    pending = st.session_state.pop("pending_moment", None)
-    run_free = st.button("Run agent", key="run-agent", type="primary")
-    moment = next((item for item in MOMENTS if item["key"] == pending), None)
-    selected_id = st.session_state.get("selected_id") or work_queue()[0]["account_id"]
-    if pending or run_free:
-        text = (moment or {}).get("reply") or (reply or "").strip()
-        account_id = (moment or {}).get("account_id") or selected_id
-        if not text:
-            st.warning("Type a customer reply, or use a demo moment.")
-        else:
-            try:
-                view = _run_console(
-                    account_id,
-                    text,
-                    injected=(moment or {}).get("injected"),
-                    send_time=(moment or {}).get("send_time"),
-                )
-                st.session_state["open_stage"] = None
-                st.session_state["console_view"] = view
-                st.toast(f"{view['decision_label']}. {_outcome_line(view)}"[:180])
-                _play(view)
-            except Exception as exc:
-                st.session_state.pop("console_view", None)
-                st.error(f"The agent stopped with an error and did not send: {exc}")
-    elif st.session_state.get("console_view"):
-        saved = st.session_state["console_view"]
-        _injection_callout(saved)
-        st.markdown(_badge(saved["decision_label"]), unsafe_allow_html=True)
-        if saved.get("applied"):
-            st.success(f"Book updated: {saved['applied']}")
-        _stage_jumps()
-        _detail_expanders(saved)
+    _open_book()
 
     with st.expander("About this demo"):
         st.write(
@@ -986,14 +1104,6 @@ def _page_console() -> None:
             "src/policy.py, decides. This console is the working book. "
             "The guided scenarios are still on the last sidebar page."
         )
-
-    st.subheader("Open book")
-    board_slot = st.empty()
-    chart_slot = st.empty()
-    _refresh_book(ops_slot, board_slot, meta_slot, chart_slot)
-    saved = st.session_state.get("console_view")
-    if saved:
-        _show_outcome_banner(banner_slot, saved)
 
 
 def _page_inbox() -> None:
