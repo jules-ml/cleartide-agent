@@ -1025,19 +1025,22 @@ def _open_book() -> None:
     names = {row["account_id"]: row["customer_name"] for row in book}
     if st.session_state.get("selected_id") not in ids:
         st.session_state["selected_id"] = ids[0]
+    st.session_state["account-picker"] = st.session_state["selected_id"]
     def switch_account():
+        st.session_state["selected_id"] = st.session_state["account-picker"]
         st.session_state["console-reply"] = ""
         st.session_state["preset-choice"] = "Type your own"
         for key in ("console_view", "last_moment", "open_stage", "pending_moment"):
             st.session_state.pop(key, None)
     st.subheader("Customer workspace")
     selected_id = st.selectbox("Select account", ids, format_func=lambda value: names[value],
-                               key="selected_id", on_change=switch_account)
+                               key="account-picker", on_change=switch_account)
     selected = next(row for row in book if row["account_id"] == selected_id)
     with st.container(border=True):
         _workspace(selected)
     book = work_queue()
     ops = _ops_header()
+    st.caption(f"Session mix: {ops['autonomous']} autonomous, {ops['escalated']} escalated, {ops['blocked']} blocked.")
     with st.expander("Account portfolio"):
         for row in book:
             _card_face(row, selected_id == row["account_id"])
