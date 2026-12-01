@@ -800,8 +800,12 @@ def _account_board(book: list[dict]) -> None:
                 """,
                 unsafe_allow_html=True,
             )
-            if st.button(f"Work {row['customer_name']}", key=f"pick-{row['account_id']}"):
-                st.session_state["selected_id"] = row["account_id"]
+            st.button(
+                f"Work {row['customer_name']}",
+                key=f"pick-{row['account_id']}",
+                on_click=_select_account,
+                args=(row["account_id"],),
+            )
 
 
 def _charts(book: list[dict], selected: dict, ops: dict) -> None:
@@ -889,6 +893,15 @@ def _refresh_book(ops_slot, board_slot, meta_slot, chart_slot) -> None:
         _charts(book, selected, ops)
 
 
+def _select_account(account_id) -> None:
+    st.session_state["selected_id"] = account_id
+    st.session_state["console_view"] = None
+    st.session_state["console-reply"] = ""
+    st.session_state["preset-choice"] = "Type your own"
+    st.session_state.pop("_last_preset", None)
+    st.session_state.pop("pending_moment", None)
+
+
 def _page_console() -> None:
     _brand()
     if not work_queue():
@@ -896,10 +909,13 @@ def _page_console() -> None:
         return
     banner_slot = st.empty()
     ops_slot = st.empty()
-    st.subheader("Open book")
-    board_slot = st.empty()
     meta_slot = st.empty()
-    chart_slot = st.empty()
+    st.subheader("Customer workspace")
+    book = work_queue()
+    selected_id = st.session_state.get("selected_id", book[0]["account_id"])
+    selected = next((row for row in book if row["account_id"] == selected_id), book[0])
+    st.session_state["selected_id"] = selected["account_id"]
+    st.info(f"Selected account: {selected['customer_name']} — enter a customer reply below.")
 
     st.subheader("Demo moments")
     st.caption(
@@ -971,6 +987,9 @@ def _page_console() -> None:
             "The guided scenarios are still on the last sidebar page."
         )
 
+    st.subheader("Open book")
+    board_slot = st.empty()
+    chart_slot = st.empty()
     _refresh_book(ops_slot, board_slot, meta_slot, chart_slot)
     saved = st.session_state.get("console_view")
     if saved:
