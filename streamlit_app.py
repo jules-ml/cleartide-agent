@@ -912,21 +912,18 @@ def _workspace(row: dict) -> None:
         f"${row['balance']:,.0f} open · {day_label}"
     )
     _risk_gauge(row)
-    armed = st.session_state.get("pending_moment")
-    if "console-reply" not in st.session_state:
-        st.session_state["console-reply"] = ""
-    preset = st.selectbox(
+    def apply_preset():
+        choice = st.session_state.get("preset-choice")
+        st.session_state["console-reply"] = PRESETS.get(choice, "")
+        st.session_state.pop("console_view", None)
+        st.session_state.pop("last_moment", None)
+
+    st.selectbox(
         "Example replies",
         ["Type your own"] + list(PRESETS),
         key="preset-choice",
+        on_change=apply_preset,
     )
-    if (
-        not armed
-        and preset in PRESETS
-        and st.session_state.get("_last_preset") != preset
-    ):
-        st.session_state["_last_preset"] = preset
-        st.session_state["console-reply"] = PRESETS[preset]
     reply = st.text_area("Customer reply", key="console-reply", height=90)
     run_free = st.button("Run agent", key="run-agent", type="primary")
     pending = st.session_state.pop("pending_moment", None)
@@ -960,6 +957,7 @@ def _workspace(row: dict) -> None:
 def _run_moment(moment: dict) -> None:
     st.session_state["selected_id"] = moment["account_id"]
     st.session_state["console-reply"] = moment["reply"]
+    st.session_state["preset-choice"] = "Type your own"
     st.session_state["last_moment"] = moment["key"]
     st.session_state["open_stage"] = None
     view = _run_console(
@@ -1009,44 +1007,42 @@ def _open_book() -> None:
     fired = None
     with st.container(key="demo-moments"):
         for moment in MOMENTS:
-            if st.button(moment["label"], key=moment["key"]):
+            if st.button(moment["label"], key=moment["key"], use_container_width=True):
                 fired = moment
-            if (
-                not fired
-                and st.session_state.get("last_moment") == moment["key"]
-                and st.session_state.get("console_view")
-            ):
-                _inline_result()
     if fired:
         try:
             _run_moment(fired)
-            _inline_result()
         except Exception as exc:
             st.session_state.pop("console_view", None)
             st.error(f"The agent stopped with an error and did not send: {exc}")
         book = work_queue()
+    st.subheader("Portfolio overview")
+    st.caption("Synthetic demonstration accounts · no real collections messages are sent.")
+    left, right = st.columns(2)
+    left.metric("Open balance", f"${sum(float(row['balance']) for row in book):,.2f}")
+    right.metric("Accounts", len(book))
+    ids = [row["account_id"] for row in book]
+    names = {row["account_id"]: row["customer_name"] for row in book}
+    if st.session_state.get("selected_id") not in ids:
+        st.session_state["selected_id"] = ids[0]
+    def switch_account():
+        st.session_state["console-reply"] = ""
+        st.session_state["preset-choice"] = "Type your own"
+        for key in ("console_view", "last_moment", "open_stage", "pending_moment"):
+            st.session_state.pop(key, None)
+    st.subheader("Customer workspace")
+    selected_id = st.selectbox("Select account", ids, format_func=lambda value: names[value],
+                               key="selected_id", on_change=switch_account)
+    selected = next(row for row in book if row["account_id"] == selected_id)
+    with st.container(border=True):
+        _workspace(selected)
+    book = work_queue()
     ops = _ops_header()
-    if ops["autonomous"] or ops["escalated"] or ops["blocked"]:
-        st.caption(
-            "Session mix: "
-            f"{ops['autonomous']} autonomous, "
-            f"{ops['escalated']} escalated, "
-            f"{ops['blocked']} blocked."
-        )
-    else:
-        st.info("No decisions yet this session.")
-    st.subheader("Open book")
-    selected_id = st.session_state.get("selected_id")
-    for row in book:
-        _card_face(row, selected_id == row["account_id"])
-        if st.button(f"Work {row['customer_name']}", key=f"pick-{row['account_id']}"):
-            st.session_state["selected_id"] = row["account_id"]
-            selected_id = row["account_id"]
-        if selected_id == row["account_id"]:
-            with st.container(border=True, key=f"workspace-{row['account_id']}"):
-                _workspace(row)
-    with st.expander("Portfolio charts", expanded=False):
-        _charts(book, book[0], ops)
+    with st.expander("Account portfolio"):
+        for row in book:
+            _card_face(row, selected_id == row["account_id"])
+    with st.expander("Portfolio charts"):
+        _charts(book, selected, ops)
 
 
 def _charts(book: list[dict], selected: dict, ops: dict) -> None:
@@ -1251,6 +1247,7 @@ def _page_policy() -> None:
 def _page_evaluation() -> None:
     _brand()
     st.header("Synthetic evaluation")
+    st.caption("Stored evaluation artifact — not a fresh test run.")
     payload = _load_json(EVAL_PATH) or {}
     summary = payload.get("summary") or {}
     st.write(f"{summary.get('total_cases', '—')} labeled cases, run by the code.")
@@ -1277,6 +1274,11 @@ def _page_evaluation() -> None:
     columns = st.columns(5)
     for index, (key, label) in enumerate(metrics):
         columns[index % 5].metric(label, _pct(summary.get(key)))
+    archetypes = summary.get("archetypes") or {}
+    if archetypes:
+        st.subheader("Coverage by scenario")
+        st.dataframe([{"Scenario": name.replace("_", " "), **values} for name, values in archetypes.items()], hide_index=True, width="stretch")
+    st.download_button("Download evaluation evidence", json.dumps(payload, indent=2), file_name="synthetic_results.json", mime="application/json")
     names = [label for _, label in metrics]
     values = [summary.get(key) or 0 for key, _ in metrics]
     chart = go.Figure(go.Bar(x=names, y=values, marker_color="#2BBBAD"))
