@@ -13,6 +13,10 @@ jobs:
           python-version: '3.12'
       - run: python -m pip install -r requirements.txt
       - run: python -m compileall -q streamlit_app.py src demo
+      - name: Initialize and seed the test database
+        run: |
+          python setup_database.py
+          python seed_data.py
       - run: python -m pytest -q --junitxml=regression.xml
         env:
           ACA_STAGE_DELAY: '0'
