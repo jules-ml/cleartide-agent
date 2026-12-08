@@ -1039,9 +1039,12 @@ def _open_book() -> None:
     selected_id = st.session_state.get("selected_id")
     for row in book:
         _card_face(row, selected_id == row["account_id"])
-        if st.button(f"Work {row['customer_name']}", key=f"pick-{row['account_id']}"):
-            st.session_state["selected_id"] = row["account_id"]
-            selected_id = row["account_id"]
+        st.button(
+            f"Work {row['customer_name']}",
+            key=f"pick-{row['account_id']}",
+            on_click=st.session_state.__setitem__,
+            args=("selected_id", row["account_id"]),
+        )
         if selected_id == row["account_id"]:
             with st.container(border=True, key=f"workspace-{row['account_id']}"):
                 _workspace(row)
