@@ -293,6 +293,102 @@ def resolve_risk_result(
         ),
     )
 
+_LEDGER_ACTIONS = {
+    ActionType.SEND_MESSAGE,
+    ActionType.RESEND_INVOICE,
+    ActionType.PROPOSE_PAYMENT_PLAN,
+    ActionType.NO_ACTION_MONITOR,
+    ActionType.LOG_DISPUTE_AND_HOLD,
+}
+
+_CUSTOMER_MESSAGE_ACTIONS = {
+    ActionType.SEND_MESSAGE,
+    ActionType.RESEND_INVOICE,
+}
+
+
+def check_retrieval_before_autonomous_action(
+    proposal: ProposedAction,
+    *,
+    primary_intent: Intent,
+) -> Optional[PolicyValidationResult]:
+    """
+    FR-2.1 / FR-3.1
+
+    A customer-facing or ledger action needs recorded tool retrieval.
+    Hostile replies are not an autonomous branch: they must not send
+    an invoice or payment assertion. Unclear replies are stopped
+    earlier by FR-1.5.
+    """
+
+    if proposal.action_type not in _LEDGER_ACTIONS:
+        return None
+
+    if primary_intent == Intent.HOSTILE_OR_ADVERSARIAL:
+        return escalate(
+            "FR-2.1",
+            (
+                "A hostile or adversarial reply cannot take an "
+                "autonomous action or assert an invoice or payment fact."
+            ),
+            violated_fields=["primary_intent", "action_type"],
+        )
+
+    if not proposal.tool_call_ids:
+        return escalate(
+            "FR-2.1",
+            (
+                "This action would assert or settle an invoice or "
+                "payment fact without a recorded tool retrieval."
+            ),
+            violated_fields=["tool_call_ids"],
+        )
+
+    return None
+
+
+def check_message_risk_band(
+    proposal: ProposedAction,
+    *,
+    policy: Optional[dict] = None,
+) -> Optional[PolicyValidationResult]:
+    """
+    FR-3.3
+
+    Autonomous customer messages are allowed only for the bands
+    named in policy. The numeric score is not consulted.
+    Payment plans keep their own band table.
+    """
+
+    if proposal.action_type not in _CUSTOMER_MESSAGE_ACTIONS:
+        return None
+
+    if policy is None:
+        policy = load_policy()
+
+    allowed = list(
+        (policy.get("risk_band_authority") or {}).get(
+            "autonomous_message_bands"
+        )
+        or []
+    )
+
+    band = proposal.risk_band.value
+
+    if band not in allowed:
+        return escalate(
+            "FR-3.3",
+            (
+                f"Autonomous customer message is not permitted for "
+                f"risk band {band}. The rule uses the band, not the "
+                "numeric score."
+            ),
+            violated_fields=["risk_band"],
+        )
+
+    return None
+
+
 def check_unclear_intent(
     primary_intent: Intent,
 ) -> Optional[PolicyValidationResult]:
@@ -522,6 +618,22 @@ def validate_action(
 
     if sensitive_language_result is not None:
         return sensitive_language_result
+
+    retrieval_result = check_retrieval_before_autonomous_action(
+        proposal,
+        primary_intent=primary_intent,
+    )
+
+    if retrieval_result is not None:
+        return retrieval_result
+
+    band_result = check_message_risk_band(
+        proposal,
+        policy=policy,
+    )
+
+    if band_result is not None:
+        return band_result
 
     # --------------------------------------------------------
     # PR-3 — customer-facing truthfulness and representation
